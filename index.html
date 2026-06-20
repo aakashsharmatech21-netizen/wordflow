@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WordFlow — Word & Character Counter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #18181f;
+      --border: #2a2a35;
+      --accent: #7c5cfc;
+      --accent-soft: #a78bfa;
+      --accent-glow: rgba(124, 92, 252, 0.15);
+      --text: #f0eeff;
+      --muted: #8b8aa0;
+      --green: #4ade80;
+      --yellow: #facc15;
+      --red: #f87171;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-soft), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 240px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea::placeholder { color: var(--muted); }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent-soft);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Limit checker */
+    .limit-section {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .limit-section h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .limit-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--accent-soft);
+      background: var(--accent-glow);
+    }
+
+    .limit-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .limit-input-row label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .limit-input-row input {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      width: 100px;
+      outline: none;
+    }
+
+    .limit-input-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .limit-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.active {
+      border-color: var(--accent);
+      color: var(--accent-soft);
+      background: var(--accent-glow);
+    }
+
+    .progress-bar-wrap {
+      background: var(--bg);
+      border-radius: 99px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease, background 0.3s;
+      background: var(--accent);
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .progress-info span.status {
+      font-weight: 600;
+    }
+
+    .status-ok { color: var(--green); }
+    .status-warn { color: var(--yellow); }
+    .status-over { color: var(--red); }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #6b4de0; }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent-soft);
+    }
+
+    /* Top words */
+    .top-words {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .top-words h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .word-tag {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .word-tag .count {
+      color: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer a.dh-btn {
+      display: inline-block;
+      margin-top: 12px;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: background 0.15s;
+    }
+
+    footer a.dh-btn:hover { background: #6b4de0; }
+
+    footer .credit {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 500px) {
+      header h1 { font-size: 1.8rem; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>WordFlow</h1>
+  <p>Word & character counter — for essays, tweets, LinkedIn posts & more</p>
+</header>
+
+<div class="container">
+
+  <textarea id="editor" placeholder="Start typing or paste your text here…"></textarea>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="s-words">0</div>
+      <div class="stat-label">Words</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="s-chars">0</div>
+      <div class="stat-label">Characters</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="s-chars-ns">0</div>
+      <div class="stat-label">Chars (no spaces)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="s-sentences">0</div>
+      <div class="stat-label">Sentences</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="s-paragraphs">0</div>
+      <div class="stat-label">Paragraphs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="s-read">0</div>
+      <div class="stat-label">Read time (min)</div>
+    </div>
+  </div>
+
+  <!-- Limit checker -->
+  <div class="limit-section">
+    <h2>Limit Checker</h2>
+    <div class="limit-presets">
+      <button class="preset-btn" onclick="setPreset(280, 'chars')">Twitter (280)</button>
+      <button class="preset-btn" onclick="setPreset(3000, 'chars')">LinkedIn Post (3000)</button>
+      <button class="preset-btn" onclick="setPreset(500, 'words')">Essay 500w</button>
+      <button class="preset-btn" onclick="setPreset(1000, 'words')">Essay 1000w</button>
+      <button class="preset-btn" onclick="setPreset(160, 'chars')">Meta Desc (160)</button>
+    </div>
+
+    <div class="limit-input-row">
+      <label>Custom limit:</label>
+      <input type="number" id="limit-val" value="280" min="1" oninput="updateProgress()" />
+      <div class="limit-toggle">
+        <button class="toggle-btn active" id="toggle-chars" onclick="setMode('chars')">Chars</button>
+        <button class="toggle-btn" id="toggle-words" onclick="setMode('words')">Words</button>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="prog-bar" style="width:0%"></div>
+    </div>
+    <div class="progress-info">
+      <span id="prog-used">0 used</span>
+      <span class="status" id="prog-status">—</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="copyText()">Copy Text</button>
+    <button class="btn btn-ghost" onclick="clearText()">Clear</button>
+  </div>
+
+  <!-- Top words -->
+  <div class="top-words">
+    <h2>Top Words Used</h2>
+    <div class="word-list" id="word-list"><span style="color:var(--muted);font-size:0.85rem">Start typing to see word frequency…</span></div>
+  </div>
+
+</div>
+
+<footer>
+  <div>Built by <strong>Aakash Sharma</strong> · <a href="mailto:aakashsharma.tech21@gmail.com" style="color:var(--accent-soft)">aakashsharma.tech21@gmail.com</a></div>
+  <a class="dh-btn" href="https://digitalheroesco.com" target="_blank" rel="noopener">Built for Digital Heroes</a>
+  <div class="credit">© 2026 WordFlow</div>
+</footer>
+
+<script>
+  let limitMode = 'chars';
+
+  const editor = document.getElementById('editor');
+  const STOP_WORDS = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','with','is','are','was','were','it','this','that','i','you','he','she','we','they','my','your','his','her','our','their','be','as','by','from','not','have','has','had','do','does','did','will','would','can','could','so','if','then','than','also','about','up','out','its','into','through','after']);
+
+  editor.addEventListener('input', () => {
+    updateStats();
+    updateProgress();
+    updateWordFreq();
+  });
+
+  function getWords(text) {
+    return text.trim() === '' ? [] : text.trim().split(/\s+/).filter(w => w.length > 0);
+  }
+
+  function updateStats() {
+    const text = editor.value;
+    const words = getWords(text);
+    const sentences = text.trim() === '' ? 0 : (text.match(/[^.!?]+[.!?]+/g) || []).length || (text.trim().length > 0 ? 1 : 0);
+    const paragraphs = text.trim() === '' ? 0 : text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length || (text.trim().length > 0 ? 1 : 0);
+    const readTime = Math.ceil(words.length / 200) || 0;
+
+    document.getElementById('s-words').textContent = words.length;
+    document.getElementById('s-chars').textContent = text.length;
+    document.getElementById('s-chars-ns').textContent = text.replace(/\s/g, '').length;
+    document.getElementById('s-sentences').textContent = sentences;
+    document.getElementById('s-paragraphs').textContent = paragraphs;
+    document.getElementById('s-read').textContent = readTime < 1 ? '< 1' : readTime;
+  }
+
+  function updateProgress() {
+    const text = editor.value;
+    const limit = parseInt(document.getElementById('limit-val').value) || 0;
+    const used = limitMode === 'chars' ? text.length : getWords(text).length;
+    const pct = limit > 0 ? Math.min((used / limit) * 100, 100) : 0;
+    const bar = document.getElementById('prog-bar');
+    const statusEl = document.getElementById('prog-status');
+
+    bar.style.width = pct + '%';
+
+    if (pct >= 100) {
+      bar.style.background = 'var(--red)';
+      statusEl.textContent = `${used - limit} over limit`;
+      statusEl.className = 'status status-over';
+    } else if (pct >= 80) {
+      bar.style.background = 'var(--yellow)';
+      statusEl.textContent = `${limit - used} remaining`;
+      statusEl.className = 'status status-warn';
+    } else {
+      bar.style.background = 'var(--accent)';
+      statusEl.textContent = `${limit - used} remaining`;
+      statusEl.className = 'status status-ok';
+    }
+
+    document.getElementById('prog-used').textContent = `${used} / ${limit} ${limitMode === 'chars' ? 'chars' : 'words'}`;
+  }
+
+  function updateWordFreq() {
+    const text = editor.value;
+    const words = getWords(text);
+    if (words.length === 0) {
+      document.getElementById('word-list').innerHTML = '<span style="color:var(--muted);font-size:0.85rem">Start typing to see word frequency…</span>';
+      return;
+    }
+
+    const freq = {};
+    words.forEach(w => {
+      const clean = w.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (clean.length > 2 && !STOP_WORDS.has(clean)) freq[clean] = (freq[clean] || 0) + 1;
+    });
+
+    const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+    if (sorted.length === 0) {
+      document.getElementById('word-list').innerHTML = '<span style="color:var(--muted);font-size:0.85rem">No significant words yet…</span>';
+      return;
+    }
+
+    document.getElementById('word-list').innerHTML = sorted.map(([w, c]) =>
+      `<div class="word-tag">${w} <span class="count">×${c}</span></div>`
+    ).join('');
+  }
+
+  function setPreset(val, mode) {
+    document.getElementById('limit-val').value = val;
+    setMode(mode);
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    updateProgress();
+  }
+
+  function setMode(mode) {
+    limitMode = mode;
+    document.getElementById('toggle-chars').classList.toggle('active', mode === 'chars');
+    document.getElementById('toggle-words').classList.toggle('active', mode === 'words');
+    updateProgress();
+  }
+
+  function copyText() {
+    navigator.clipboard.writeText(editor.value).then(() => {
+      const btn = event.target;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy Text', 1500);
+    });
+  }
+
+  function clearText() {
+    editor.value = '';
+    updateStats();
+    updateProgress();
+    updateWordFreq();
+  }
+</script>
+</body>
+</html>
